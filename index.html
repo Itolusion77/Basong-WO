@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basong Phase 1 Work Order Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;background:#f0f2f5;color:#1f2328;line-height:1.5}
+  /* HEADER */
+  .header{background:linear-gradient(135deg,#003366 0%,#005599 100%);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,.3);position:sticky;top:0;z-index:100;print-color-adjust:exact}
+  .header img{height:56px;border-radius:4px;background:#fff;padding:3px}
+  .header-info{flex:1}
+  .header h1{font-size:1.35rem;font-weight:700;letter-spacing:.3px}
+  .header-sub{font-size:.8rem;opacity:.85;margin-top:2px}
+  .header-actions{display:flex;gap:8px;align-items:center}
+  .btn{padding:7px 14px;border:none;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:600;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+  .btn-print{background:#fff;color:#003366}
+  .btn-print:hover{background:#e8f0fb}
+  .btn-primary{background:#0a6ed1;color:#fff}
+  .btn-primary:hover{background:#0858b2}
+  .btn-danger{background:#d13f3f;color:#fff}
+  .btn-danger:hover{background:#b03030}
+  .btn-success{background:#1a7f4b;color:#fff}
+  .btn-success:hover{background:#156040}
+  .btn-warning{background:#e8820c;color:#fff}
+  .btn-warning:hover{background:#c46a08}
+  /* TABS */
+  .tabs{background:#fff;border-bottom:2px solid #dde1e7;display:flex;padding:0 24px;position:sticky;top:84px;z-index:99;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .tab{padding:12px 20px;cursor:pointer;font-weight:600;font-size:.85rem;color:#57606a;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap}
+  .tab:hover{color:#0a6ed1;background:#f4f8ff}
+  .tab.active{color:#0a6ed1;border-bottom-color:#0a6ed1}
+  /* MAIN */
+  .main{padding:20px 24px;min-height:calc(100vh - 160px)}
+  .section{display:none}
+  .section.active{display:block}
+  /* KPI CARDS */
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:20px}
+  @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:700px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:#fff;border-radius:10px;padding:16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);border-top:4px solid #ccc;transition:transform .15s}
+  .kpi:hover{transform:translateY(-2px)}
+  .kpi-total{border-top-color:#3b82d4}
+  .kpi-inprog{border-top-color:#f59e0b}
+  .kpi-done{border-top-color:#22c55e}
+  .kpi-pending{border-top-color:#8b5cf6}
+  .kpi-open{border-top-color:#64748b}
+  .kpi-overdue{border-top-color:#ef4444}
+  .kpi-val{font-size:2rem;font-weight:800;line-height:1}
+  .kpi-lbl{font-size:.75rem;color:#57606a;margin-top:4px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .kpi-total .kpi-val{color:#3b82d4}
+  .kpi-inprog .kpi-val{color:#f59e0b}
+  .kpi-done .kpi-val{color:#22c55e}
+  .kpi-pending .kpi-val{color:#8b5cf6}
+  .kpi-open .kpi-val{color:#64748b}
+  .kpi-overdue .kpi-val{color:#ef4444}
+  /* CHARTS */
+  .charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  .charts-row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;margin-bottom:16px}
+  @media(max-width:900px){.charts-row,.charts-row3{grid-template-columns:1fr}}
+  .card{background:#fff;border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .card-title{font-size:.85rem;font-weight:700;color:#003366;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;gap:6px}
+  .chart-wrap{position:relative;height:220px}
+  .chart-wrap-lg{position:relative;height:260px}
+  /* FILTER BAR */
+  .filter-bar{background:#fff;border-radius:10px;padding:12px 16px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .filter-bar label{font-size:.8rem;font-weight:600;color:#57606a;white-space:nowrap}
+  .filter-bar select,.filter-bar input{padding:6px 10px;border:1px solid #d0d7de;border-radius:6px;font-size:.82rem;background:#fff;color:#1f2328;min-width:120px}
+  .filter-bar select:focus,.filter-bar input:focus{outline:none;border-color:#0a6ed1;box-shadow:0 0 0 2px rgba(10,110,209,.15)}
+  /* TABLE */
+  .tbl-wrap{overflow-x:auto;border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px}
+  thead th{background:#003366;color:#fff;padding:9px 10px;text-align:left;font-weight:600;font-size:.78rem;white-space:nowrap;position:sticky;top:0}
+  tbody tr{border-bottom:1px solid #f0f2f5;transition:background .1s}
+  tbody tr:hover{background:#f4f8ff}
+  tbody td{padding:7px 10px;vertical-align:top}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+  .badge-critical{background:#fde8e8;color:#991b1b}
+  .badge-high{background:#fff3e0;color:#8b4513}
+  .badge-medium{background:#fef9c3;color:#78350f}
+  .badge-low{background:#e8f5e9;color:#166534}
+  .badge-completed{background:#dcfce7;color:#15803d}
+  .badge-inprogress{background:#fef3c7;color:#92400e}
+  .badge-pending{background:#ede9fe;color:#5b21b6}
+  .badge-open{background:#e2e8f0;color:#374151}
+  .badge-overdue{background:#fee2e2;color:#991b1b}
+  /* PAGINATION */
+  .pagination{display:flex;align-items:center;gap:8px;margin-top:12px;justify-content:flex-end}
+  .pagination button{padding:5px 10px;border:1px solid #d0d7de;border-radius:5px;background:#fff;cursor:pointer;font-size:.8rem}
+  .pagination button:hover{background:#e8f0fb;border-color:#0a6ed1}
+  .pagination button.active{background:#003366;color:#fff;border-color:#003366}
+  .page-info{font-size:.8rem;color:#57606a}
+  /* BREAKDOWN KPI */
+  .bkpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  @media(max-width:900px){.bkpi-grid{grid-template-columns:repeat(2,1fr)}}
+  /* RCA TABLE */
+  .rca-tbl{font-size:.78rem}
+  .rca-tbl td{padding:6px 8px}
+  /* PRINT */
+  .print-panel{background:#fff;border-radius:10px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08);max-width:700px}
+  .print-panel h3{font-size:1rem;font-weight:700;color:#003366;margin-bottom:16px}
+  .print-options{display:flex;flex-direction:column;gap:12px}
+  .print-opt{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;transition:all .15s}
+  .print-opt:hover{border-color:#0a6ed1;background:#f4f8ff}
+  .print-opt-icon{font-size:2rem;width:48px;text-align:center}
+  .print-opt-info h4{font-size:.9rem;font-weight:700;color:#1f2328}
+  .print-opt-info p{font-size:.78rem;color:#57606a}
+  /* Section Header */
+  .sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+  .sec-hdr h2{font-size:1rem;font-weight:700;color:#003366}
+  /* Machine table */
+  .tbl-sm{font-size:.78rem}
+  .tbl-sm td,.tbl-sm th{padding:6px 8px}
+  /* Status indicator */
+  .status-baik{color:#15803d;font-weight:700}
+  .status-perhatian{color:#92400e;font-weight:700}
+  .status-kritikal{color:#991b1b;font-weight:700}
+  /* Heatmap */
+  .heatmap-cell{text-align:center;padding:6px 4px;border-radius:4px;font-size:.78rem;font-weight:700}
+  /* PRINT MEDIA */
+  @media print{
+    .tabs,.header-actions,.filter-bar .btn,.pagination,.print-panel .btn,.no-print{display:none!important}
+    .header{background:#003366!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .section{display:block!important}
+    .section:not(.active){display:none!important}
+    body{background:#fff}
+    .card,.kpi{box-shadow:none;border:1px solid #ddd}
+    .charts-row,.charts-row3{grid-template-columns:1fr 1fr}
+    table{page-break-inside:auto}
+    tr{page-break-inside:avoid}
+    .kpi-grid{grid-template-columns:repeat(6,1fr)}
+  }
+  /* Scrollbar */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#c8d0da;border-radius:3px}
+  ::-webkit-scrollbar-track{background:#f0f2f5}
+
+  /* ===== LOGIN OVERLAY ===== */
+  .login-overlay{position:fixed;inset:0;background:linear-gradient(135deg,#001a33 0%,#003366 60%,#005599 100%);z-index:9999;display:flex;align-items:center;justify-content:center}
+  .login-box{background:#fff;border-radius:16px;padding:40px 44px;width:420px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center}
+  .login-logo{margin-bottom:16px}
+  .login-logo img{height:72px;border-radius:6px}
+  .login-title{font-size:1.3rem;font-weight:800;color:#003366;margin-bottom:4px}
+  .login-sub{font-size:.8rem;color:#57606a;margin-bottom:28px}
+  .login-field{margin-bottom:16px;text-align:left}
+  .login-field label{display:block;font-size:.8rem;font-weight:700;color:#374151;margin-bottom:5px}
+  .login-field input{width:100%;padding:10px 14px;border:1.5px solid #d0d7de;border-radius:8px;font-size:.9rem;transition:border-color .15s}
+  .login-field input:focus{outline:none;border-color:#0a6ed1;box-shadow:0 0 0 3px rgba(10,110,209,.12)}
+  .login-btn{width:100%;padding:11px;background:#003366;color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;transition:background .15s}
+  .login-btn:hover{background:#0a6ed1}
+  .login-err{background:#fde8e8;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:8px 12px;font-size:.82rem;margin-bottom:12px;display:none}
+  .login-footer{margin-top:20px;font-size:.72rem;color:#9ca3af}
+
+  /* ===== ADMIN BAR ===== */
+  .admin-bar{background:#1e3a5f;color:#fff;padding:5px 24px;font-size:.78rem;display:flex;align-items:center;gap:10px;position:sticky;top:84px;z-index:98}
+  .admin-bar span{opacity:.85}
+  .admin-bar strong{color:#7dd3fc}
+  .admin-bar-right{margin-left:auto;display:flex;gap:8px}
+  .btn-sm{padding:4px 10px;font-size:.75rem;border-radius:5px;border:none;cursor:pointer;font-weight:600;transition:all .15s}
+  .btn-sm-add{background:#22c55e;color:#fff}
+  .btn-sm-add:hover{background:#16a34a}
+  .btn-sm-logout{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+  .btn-sm-logout:hover{background:rgba(255,255,255,.25)}
+
+  /* ===== MODAL TAMBAH / EDIT WO ===== */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:none;align-items:center;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:14px;width:720px;max-width:96vw;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .modal-hdr{background:#003366;color:#fff;padding:16px 20px;border-radius:14px 14px 0 0;display:flex;align-items:center;justify-content:space-between}
+  .modal-hdr h3{font-size:1rem;font-weight:700}
+  .modal-close{background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;line-height:1;opacity:.8}
+  .modal-close:hover{opacity:1}
+  .modal-body{padding:24px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+  .form-field{display:flex;flex-direction:column;gap:4px}
+  .form-field.full{grid-column:1/-1}
+  .form-field label{font-size:.8rem;font-weight:700;color:#374151}
+  .form-field input,.form-field select,.form-field textarea{padding:8px 12px;border:1.5px solid #d0d7de;border-radius:7px;font-size:.85rem;font-family:inherit;transition:border-color .15s}
+  .form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:#0a6ed1;box-shadow:0 0 0 2px rgba(10,110,209,.12)}
+  .form-field textarea{resize:vertical;min-height:70px}
+  .modal-footer{padding:14px 24px;border-top:1px solid #e5e7eb;display:flex;gap:10px;justify-content:flex-end}
+
+  /* ===== CONFIRM DELETE MODAL ===== */
+  .confirm-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1001;display:none;align-items:center;justify-content:center}
+  .confirm-bg.open{display:flex}
+  .confirm-box{background:#fff;border-radius:12px;padding:28px 32px;width:380px;max-width:94vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+  .confirm-icon{font-size:2.8rem;margin-bottom:10px}
+  .confirm-box h3{font-size:1rem;font-weight:700;color:#1f2328;margin-bottom:6px}
+  .confirm-box p{font-size:.85rem;color:#57606a;margin-bottom:20px}
+  .confirm-btns{display:flex;gap:10px;justify-content:center}
+
+  /* ===== TOAST ===== */
+  .toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:.85rem;font-weight:600;color:#fff;z-index:2000;transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;max-width:320px}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast-success{background:#15803d}
+  .toast-error{background:#dc2626}
+  .toast-info{background:#1d4ed8}
+
+  @media print{.admin-bar,.modal-bg,.confirm-bg,.toast,.login-overlay{display:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN OVERLAY ===== -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-logo"><img id="login-logo" src="Logo Jbalb.jpg" alt="JBALB"></div>
+    <div class="login-title">&#128274; Log Masuk Admin</div>
+    <div class="login-sub">Basong Phase 1 &mdash; Work Order Dashboard<br>Masukkan kata laluan untuk meneruskan</div>
+    <div class="login-err" id="loginErr">&#10060; Nama pengguna atau kata laluan salah. Sila cuba semula.</div>
+    <div class="login-field">
+      <label>Nama Pengguna</label>
+      <input type="text" id="loginUser" placeholder="Masukkan nama pengguna" autocomplete="username">
+    </div>
+    <div class="login-field">
+      <label>Kata Laluan</label>
+      <input type="password" id="loginPass" placeholder="Masukkan kata laluan" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">&#9654; Log Masuk</button>
+    <div class="login-footer">Jabatan Bekalan Air Luar Bandar &bull; Hak cipta terpelihara &copy; 2026</div>
+  </div>
+</div>
+
+<!-- ===== MODAL TAMBAH / EDIT WO ===== -->
+<div class="modal-bg" id="modalWO">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="modal-title">&#10133; Tambah Work Order Baru</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-field">
+          <label>ID Work Order <span style="color:#ef4444">*</span></label>
+          <input type="text" id="f-id" placeholder="cth: WO-0200">
+        </div>
+        <div class="form-field">
+          <label>Tajuk <span style="color:#ef4444">*</span></label>
+          <input type="text" id="f-title" placeholder="Tajuk kerja">
+        </div>
+        <div class="form-field full">
+          <label>Penerangan</label>
+          <textarea id="f-desc" placeholder="Huraian terperinci kerja..."></textarea>
+        </div>
+        <div class="form-field">
+          <label>Lokasi <span style="color:#ef4444">*</span></label>
+          <select id="f-loc">
+            <option value="">-- Pilih Lokasi --</option>
+            <option>MSB Room</option><option>Genset Room</option><option>MCC Room</option>
+            <option>TWP Room</option><option>Headwork</option><option>Chemical House</option>
+            <option>Compressor Area</option><option>Water Treatment</option><option>Workshop</option>
+            <option>Inspection Area</option><option>Packing Line A</option><option>Packing Line B</option>
+            <option>Server Room</option><option>Fire System Area</option><option>CNC Area</option>
+            <option>Boiler Room</option><option>Line 1</option><option>Line 2</option>
+            <option>Line 3</option><option>Finished Goods</option><option>Raw Material</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Keutamaan <span style="color:#ef4444">*</span></label>
+          <select id="f-pri">
+            <option value="">-- Pilih Keutamaan --</option>
+            <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Status <span style="color:#ef4444">*</span></label>
+          <select id="f-stat">
+            <option value="">-- Pilih Status --</option>
+            <option>Open</option><option>In Progress</option><option>Pending</option><option>Completed</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Memerlukan Downtime?</label>
+          <select id="f-dt">
+            <option value="false">Tidak</option>
+            <option value="true">Ya</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>Tarikh Due</label>
+          <input type="date" id="f-due">
+        </div>
+        <div class="form-field">
+          <label>Tarikh Mula Kerja</label>
+          <input type="date" id="f-start">
+        </div>
+        <div class="form-field">
+          <label>Tarikh Selesai / Completion</label>
+          <input type="date" id="f-comp">
+        </div>
+        <div class="form-field">
+          <label>Tempoh Kerja (jam)</label>
+          <input type="number" id="f-dur" placeholder="0" min="0" step="0.5">
+        </div>
+        <div class="form-field">
+          <label>Kos Penyelenggaraan (RM)</label>
+          <input type="number" id="f-cost" placeholder="0" min="0">
+        </div>
+        <div class="form-field">
+          <label>Bulan (1=Jan, 2=Feb, 3=Mac)</label>
+          <select id="f-month">
+            <option value="1">Januari 2026</option>
+            <option value="2">Februari 2026</option>
+            <option value="3">Mac 2026</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-warning" onclick="closeModal()">Batal</button>
+      <button class="btn btn-success" onclick="saveWO()">&#10003; Simpan Work Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM DELETE MODAL ===== -->
+<div class="confirm-bg" id="confirmDel">
+  <div class="confirm-box">
+    <div class="confirm-icon">&#128465;</div>
+    <h3>Padam Work Order?</h3>
+    <p id="confirm-msg">Adakah anda pasti untuk memadam rekod ini? Tindakan ini tidak boleh dibatalkan.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-warning" onclick="closeConfirm()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Ya, Padam</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <img id="logo" src="" alt="JBALB Logo">
+  <div class="header-info">
+    <h1>&#9741; Basong Phase 1 &mdash; Work Order Dashboard</h1>
+    <div class="header-sub">Jabatan Bekalan Air Luar Bandar &bull; Papan Pemuka Penyelenggaraan KPI &bull; <span id="hdr-date"></span></div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-print" onclick="doPrint('dashboard')">&#128438; Cetak Dashboard</button>
+    <button class="btn btn-print" onclick="doPrint('workorder')">&#128443; Cetak Senarai WO</button>
+    <button class="btn btn-print" onclick="doPrint('breakdown')">&#128190; Cetak Laporan</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('dashboard',this)">&#127968; Dashboard Utama</div>
+  <div class="tab" onclick="showTab('workorder',this)">&#128203; Data Work Order</div>
+  <div class="tab" onclick="showTab('breakdown',this)">&#128295; Analisis Kerosakan</div>
+  <div class="tab" onclick="showTab('print',this)">&#128438; Cetak &amp; Laporan</div>
+</div>
+
+<!-- ADMIN BAR -->
+<div class="admin-bar no-print" id="adminBar">
+  <span>&#128737; Mod Admin Aktif &bull; Log masuk sebagai: <strong id="adminName"></strong></span>
+  <div class="admin-bar-right">
+    <button class="btn-sm btn-sm-add" onclick="openAddModal()">&#10133; Tambah WO</button>
+    <button class="btn-sm btn-sm-logout" onclick="doLogout()">&#128274; Log Keluar</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="section active" id="sec-dashboard">
+
+    <div class="sec-hdr">
+      <h2>&#128200; Ringkasan KPI Penyelenggaraan &mdash; Work Order Monitoring</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label style="font-size:.8rem;font-weight:600">Tempoh:</label>
+        <select id="dash-period" onchange="filterDash()" style="padding:5px 10px;border:1px solid #d0d7de;border-radius:6px;font-size:.82rem">
+          <option value="all">Semua</option>
+          <option value="1">Januari 2026</option>
+          <option value="2">Februari 2026</option>
+          <option value="3">Mac 2026</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- KPI Tiles -->
+    <div class="kpi-grid">
+      <div class="kpi kpi-total"><div class="kpi-val" id="k-total">198</div><div class="kpi-lbl">&#128467; Jumlah WO</div></div>
+      <div class="kpi kpi-inprog"><div class="kpi-val" id="k-inprog">28</div><div class="kpi-lbl">&#9654; In Progress</div></div>
+      <div class="kpi kpi-done"><div class="kpi-val" id="k-done">131</div><div class="kpi-lbl">&#10003; Selesai</div></div>
+      <div class="kpi kpi-pending"><div class="kpi-val" id="k-pending">4</div><div class="kpi-lbl">&#9201; Pending</div></div>
+      <div class="kpi kpi-open"><div class="kpi-val" id="k-open">12</div><div class="kpi-lbl">&#128275; Open</div></div>
+      <div class="kpi kpi-overdue"><div class="kpi-val" id="k-overdue">23</div><div class="kpi-lbl">&#9888; Overdue</div></div>
+    </div>
+
+    <!-- Row 1: Monthly Trend + Status Distribution -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">&#128200; Trend WO Bulanan</div>
+        <div class="chart-wrap-lg"><canvas id="chartMonthly"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#9685; Agihan Status</div>
+        <div class="chart-wrap-lg"><canvas id="chartStatus"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Row 2: By Location + By Priority + Cost -->
+    <div class="charts-row3">
+      <div class="card">
+        <div class="card-title">&#127968; WO Mengikut Lokasi</div>
+        <div class="chart-wrap-lg"><canvas id="chartLocation"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#9888; WO Mengikut Keutamaan</div>
+        <div class="chart-wrap-lg"><canvas id="chartPriority"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#128176; Kos Penyelenggaraan</div>
+        <div class="chart-wrap-lg"><canvas id="chartCost"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Row 3: Work Duration + Downtime -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">&#8987; Jam Kerja Bulanan (Jam)</div>
+        <div class="chart-wrap"><canvas id="chartHours"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#128296; WO Memerlukan Downtime</div>
+        <div class="chart-wrap"><canvas id="chartDowntime"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== WORK ORDER ===== -->
+  <div class="section" id="sec-workorder">
+    <div class="sec-hdr">
+      <h2>&#128203; Senarai Work Order &mdash; Basong Phase 1</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-success no-print" id="btn-add-wo" onclick="openAddModal()">&#10133; Tambah WO</button>
+        <button class="btn btn-primary no-print" onclick="doPrint('workorder')">&#128438; Cetak Senarai</button>
+      </div>
+    </div>
+
+    <div class="filter-bar no-print">
+      <label>Status:</label>
+      <select id="f-status" onchange="renderTable()">
+        <option value="">Semua</option>
+        <option>Completed</option>
+        <option>In Progress</option>
+        <option>Pending</option>
+        <option>Open</option>
+      </select>
+      <label>Keutamaan:</label>
+      <select id="f-priority" onchange="renderTable()">
+        <option value="">Semua</option>
+        <option>Critical</option>
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+      </select>
+      <label>Lokasi:</label>
+      <select id="f-location" onchange="renderTable()">
+        <option value="">Semua</option>
+        <option>MSB Room</option><option>Genset Room</option><option>MCC Room</option>
+        <option>TWP Room</option><option>Headwork</option><option>Chemical House</option>
+        <option>Compressor Area</option><option>Water Treatment</option><option>Workshop</option>
+        <option>Inspection Area</option><option>Packing Line A</option><option>Packing Line B</option>
+        <option>Server Room</option><option>Fire System Area</option><option>CNC Area</option>
+        <option>Boiler Room</option><option>Line 1</option><option>Line 2</option>
+        <option>Line 3</option><option>Finished Goods</option><option>Raw Material</option>
+      </select>
+      <label>Cari:</label>
+      <input type="text" id="f-search" placeholder="ID / Tajuk..." oninput="renderTable()" style="min-width:150px">
+      <button class="btn btn-primary" onclick="clearFilters()">Reset</button>
+    </div>
+
+    <div class="card">
+      <div class="tbl-wrap">
+        <table id="wo-table">
+          <thead>
+            <tr>
+              <th>#</th><th>ID WO</th><th>Tajuk</th><th>Lokasi</th><th>Keutamaan</th>
+              <th>Tarikh Due</th><th>Status</th><th>Downtime</th>
+              <th>Tarikh Mula</th><th>Tarikh Selesai</th><th>Tempoh (jam)</th><th>Kos (RM)</th>
+              <th class="no-print" id="th-action" style="display:none">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="wo-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination no-print" id="pagination"></div>
+    </div>
+  </div>
+
+  <!-- ===== BREAKDOWN ===== -->
+  <div class="section" id="sec-breakdown">
+    <div class="sec-hdr">
+      <h2>&#128295; Analisis Kerosakan Peralatan</h2>
+      <button class="btn btn-primary no-print" onclick="doPrint('breakdown')">&#128438; Cetak Laporan</button>
+    </div>
+
+    <!-- Breakdown KPIs -->
+    <div class="bkpi-grid">
+      <div class="kpi kpi-total"><div class="kpi-val">8</div><div class="kpi-lbl">&#9881; Jumlah Mesin</div></div>
+      <div class="kpi kpi-inprog"><div class="kpi-val">20</div><div class="kpi-lbl">&#128683; Jumlah Kerosakan</div></div>
+      <div class="kpi kpi-pending"><div class="kpi-val">29.5</div><div class="kpi-lbl">&#8987; Jumlah Downtime (Jam)</div></div>
+      <div class="kpi kpi-overdue"><div class="kpi-val">RM 42,500</div><div class="kpi-lbl">&#128176; Anggaran Kos Downtime</div></div>
+    </div>
+
+    <!-- Machine Table + Breakdown by Category -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">&#9881; Daftar Mesin &amp; Status MTBF/MTTR</div>
+        <div class="tbl-wrap">
+          <table class="tbl-sm">
+            <thead><tr><th>ID Mesin</th><th>Nama Mesin</th><th>Kategori</th><th>MTBF (jam)</th><th>MTTR (jam)</th><th>Downtime</th><th>Tahap</th></tr></thead>
+            <tbody>
+              <tr><td>M-001</td><td>Pam Suapan A</td><td>Pam</td><td>8,508</td><td>0.0</td><td>14.0</td><td><span class="status-perhatian">Perhatian</span></td></tr>
+              <tr><td>M-002</td><td>Kompresor Udara 1</td><td>Kompresor</td><td>8,258</td><td>0.0</td><td>-43.0</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-003</td><td>Conveyor CV-01</td><td>Conveyor</td><td>7,288</td><td>0.0</td><td>17.0</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-004</td><td>Chiller CH-02</td><td>Chiller</td><td>7,998</td><td>0.0</td><td>21.5</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-005</td><td>Mixer MX-03</td><td>Mixer</td><td>5,845</td><td>0.0</td><td>9.5</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-006</td><td>Boiler BL-01</td><td>Boiler</td><td>8,252</td><td>0.0</td><td>-7.0</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-007</td><td>Motor Fan EF-04</td><td>Motor Elektrik</td><td>5,242</td><td>0.0</td><td>2.0</td><td><span class="status-baik">Baik</span></td></tr>
+              <tr><td>M-008</td><td>Forklift FL-02</td><td>Peralatan Bergerak</td><td>4,032</td><td>0.0</td><td>15.5</td><td><span class="status-baik">Baik</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#128200; Downtime Mengikut Kategori</div>
+        <div class="chart-wrap-lg"><canvas id="chartBreakdownCat"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Pareto + Reliability -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-title">&#128202; Analisis Pareto &mdash; Punca Utama Kerosakan</div>
+        <div class="chart-wrap-lg"><canvas id="chartPareto"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">&#127973; Skor Kebolehpercayaan Mesin</div>
+        <div class="chart-wrap-lg"><canvas id="chartReliability"></canvas></div>
+      </div>
+    </div>
+
+    <!-- RCA Table -->
+    <div class="card" style="margin-top:0">
+      <div class="card-title">&#128270; RCA &amp; Tindakan Pembetulan</div>
+      <div class="tbl-wrap">
+        <table class="rca-tbl">
+          <thead><tr><th>ID RCA</th><th>ID Kejadian</th><th>Mesin</th><th>Masalah</th><th>Punca Akar</th><th>Tindakan Pembetulan</th><th>Pemilik</th><th>Tarikh Sasaran</th><th>Status</th><th>Berulang?</th></tr></thead>
+          <tbody>
+            <tr><td>RCA-001</td><td>BR-001</td><td>M-001</td><td>Bearing rosak</td><td>Kekerapan pelinciran tidak mencukupi</td><td>Ganti bearing; Semak semula jadual pelinciran</td><td>Azlan</td><td>&mdash;</td><td><span class="badge badge-completed">Selesai</span></td><td>Tidak</td></tr>
+            <tr><td>RCA-002</td><td>BR-006</td><td>M-006</td><td>Burner berhenti</td><td>Pemeriksaan penapis tidak berkala</td><td>Cuci nozzle; Tambah pemeriksaan mingguan</td><td>Kumar</td><td>&mdash;</td><td><span class="badge badge-completed">Selesai</span></td><td>Tidak</td></tr>
+            <tr><td>RCA-003</td><td>BR-010</td><td>M-002</td><td>Tekanan separator tinggi</td><td>Trigger servis tidak diset</td><td>Ganti separator; Aktifkan amaran jam operasi</td><td>Farah</td><td>&mdash;</td><td><span class="badge badge-inprogress">Dalam Tindakan</span></td><td>Ya</td></tr>
+            <tr><td>RCA-004</td><td>BR-015</td><td>M-001</td><td>Bearing berulang</td><td>Prosedur PM tidak lengkap</td><td>Ganti bearing &amp; bersih laluan; Tambah langkah semak aliran gris</td><td>Azlan</td><td>&mdash;</td><td><span class="badge badge-completed">Selesai</span></td><td>Tidak</td></tr>
+            <tr><td>RCA-005</td><td>BR-020</td><td>M-006</td><td>Pembakaran tidak stabil</td><td>Tiada had hayat komponen</td><td>Ganti igniter; Tetapkan penggantian berasaskan jam</td><td>Kumar</td><td>&mdash;</td><td><span class="badge badge-open">Belum Mula</span></td><td>Ya</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Breakdown Records -->
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">&#128196; Rekod Kerosakan</div>
+      <div class="tbl-wrap">
+        <table class="tbl-sm">
+          <thead><tr><th>ID</th><th>Mesin</th><th>Kategori</th><th>Komponen</th><th>Punca Awal</th><th>Tindakan</th><th>Jenis PM</th><th>Kritikaliti</th><th>Tempoh (jam)</th><th>Berulang?</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>BR-001</td><td>M-001</td><td>Mekanikal</td><td>Bearing</td><td>Kehausan bearing</td><td>Ganti bearing dan pelarasan</td><td>Pembetulan</td><td><span class="badge badge-critical">Tinggi</span></td><td>4.5</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-002</td><td>M-002</td><td>Elektrik</td><td>Motor starter</td><td>Kontaktor terbakar</td><td>Ganti kontaktor</td><td>Pembetulan</td><td><span class="badge badge-critical">Tinggi</span></td><td>-13.5</td><td>Tidak</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-003</td><td>M-003</td><td>Mekanikal</td><td>Roller</td><td>Misalignment</td><td>Jajar dan ganti roller</td><td>Pembetulan</td><td><span class="badge badge-medium">Sederhana</span></td><td>6.5</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-004</td><td>M-004</td><td>Instrumentasi</td><td>Sensor tekanan</td><td>Drift sensor</td><td>Kalibrasi dan ganti sensor</td><td>Pembetulan</td><td><span class="badge badge-critical">Tinggi</span></td><td>9.5</td><td>Tidak</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-005</td><td>M-005</td><td>Mekanikal</td><td>Seal</td><td>Seal bocor</td><td>Ganti mechanical seal</td><td>Pembetulan</td><td><span class="badge badge-medium">Sederhana</span></td><td>4.5</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-006</td><td>M-006</td><td>Proses</td><td>Burner</td><td>Nozzle tersumbat</td><td>Cuci nozzle dan tuning</td><td>Pembetulan</td><td><span class="badge badge-critical">Tinggi</span></td><td>-4.0</td><td>Tidak</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-007</td><td>M-001</td><td>Mekanikal</td><td>Coupling</td><td>Misalignment</td><td>Laser alignment</td><td>Pembetulan</td><td><span class="badge badge-medium">Sederhana</span></td><td>3.5</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-008</td><td>M-007</td><td>Elektrik</td><td>Kabel</td><td>Terminal longgar</td><td>Ketatkan terminal</td><td>Pembetulan</td><td><span class="badge badge-low">Rendah</span></td><td>2.0</td><td>Tidak</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-009</td><td>M-008</td><td>Hidraulik</td><td>Hos</td><td>Hos pecah</td><td>Ganti hos hidraulik</td><td>Pembetulan</td><td><span class="badge badge-medium">Sederhana</span></td><td>9.0</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+            <tr><td>BR-010</td><td>M-002</td><td>Mekanikal</td><td>Oil separator</td><td>Tekanan pembezaan tinggi</td><td>Ganti separator</td><td>Pembetulan</td><td><span class="badge badge-critical">Tinggi</span></td><td>-13.5</td><td>Ya</td><td><span class="badge badge-open">Belum Lengkap</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PRINT ===== -->
+  <div class="section" id="sec-print">
+    <div class="sec-hdr"><h2>&#128438; Cetak &amp; Jana Laporan</h2></div>
+    <div class="print-panel">
+      <h3>&#128218; Pilih Laporan untuk Dicetak</h3>
+      <div class="print-options">
+        <div class="print-opt" onclick="doPrint('dashboard')">
+          <div class="print-opt-icon">&#128200;</div>
+          <div class="print-opt-info">
+            <h4>Dashboard KPI Utama</h4>
+            <p>Cetak paparan KPI tiles, carta status, lokasi dan keutamaan. Sesuai untuk pembentangan kepada pengurusan.</p>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;white-space:nowrap">&#128438; Cetak</button>
+        </div>
+        <div class="print-opt" onclick="doPrint('workorder')">
+          <div class="print-opt-icon">&#128443;</div>
+          <div class="print-opt-info">
+            <h4>Senarai Work Order</h4>
+            <p>Cetak jadual lengkap semua work order termasuk status, lokasi, keutamaan dan kos. Boleh ditapis terlebih dahulu.</p>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;white-space:nowrap">&#128438; Cetak</button>
+        </div>
+        <div class="print-opt" onclick="doPrint('breakdown')">
+          <div class="print-opt-icon">&#128295;</div>
+          <div class="print-opt-info">
+            <h4>Laporan Kerosakan &amp; RCA</h4>
+            <p>Cetak laporan analisis kerosakan peralatan, MTBF, MTTR, Pareto dan tindakan RCA.</p>
+          </div>
+          <button class="btn btn-primary" style="margin-left:auto;white-space:nowrap">&#128438; Cetak</button>
+        </div>
+        <div class="print-opt" onclick="doPrint('all')">
+          <div class="print-opt-icon">&#128196;</div>
+          <div class="print-opt-info">
+            <h4>Laporan Penuh (Semua Tab)</h4>
+            <p>Cetak keseluruhan dashboard — KPI, senarai WO dan laporan kerosakan dalam satu dokumen lengkap.</p>
+          </div>
+          <button class="btn btn-warning" style="margin-left:auto;white-space:nowrap">&#128438; Cetak Semua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ===================== AUTH =====================
+const ADMIN_ACCOUNTS = [
+  {user:'admin',   pass:'admin123'},
+  {user:'basong',  pass:'jbalb2026'},
+  {user:'pengurus',pass:'dashboard@2026'}
+];
+let isAdmin = false;
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginErr');
+  const ok = ADMIN_ACCOUNTS.some(a => a.user === u && a.pass === p);
+  if (ok) {
+    isAdmin = true;
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('adminName').textContent = u;
+    document.getElementById('adminBar').style.display = 'flex';
+    document.getElementById('th-action').style.display = '';
+    document.getElementById('btn-add-wo').style.display = '';
+    err.style.display = 'none';
+    renderTable();
+    showToast('Selamat datang, ' + u + '! Anda kini dalam Mod Admin.', 'success');
+  } else {
+    err.style.display = 'block';
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginPass').focus();
+  }
+}
+
+function doLogout() {
+  if (!confirm('Adakah anda pasti ingin log keluar?')) return;
+  isAdmin = false;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('adminBar').style.display = 'none';
+  document.getElementById('th-action').style.display = 'none';
+  document.getElementById('btn-add-wo').style.display = 'none';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginErr').style.display = 'none';
+  renderTable();
+}
+
+// ===================== TOAST =====================
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast toast-${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ===================== MODAL =====================
+let editIndex = null;
+
+function openAddModal() {
+  if (!isAdmin) { showToast('Sila log masuk sebagai admin terlebih dahulu.', 'error'); return; }
+  editIndex = null;
+  document.getElementById('modal-title').innerHTML = '&#10133; Tambah Work Order Baru';
+  clearForm();
+  document.getElementById('f-id').disabled = false;
+  document.getElementById('modalWO').classList.add('open');
+  document.getElementById('f-id').focus();
+}
+
+function openEditModal(idx) {
+  if (!isAdmin) return;
+  editIndex = idx;
+  const r = woData[idx];
+  document.getElementById('modal-title').innerHTML = '&#9998; Edit Work Order: ' + r.id;
+  document.getElementById('f-id').value = r.id;
+  document.getElementById('f-id').disabled = true;
+  document.getElementById('f-title').value = r.title;
+  document.getElementById('f-desc').value = r.desc || '';
+  document.getElementById('f-loc').value = r.loc;
+  document.getElementById('f-pri').value = r.pri;
+  document.getElementById('f-stat').value = r.status;
+  document.getElementById('f-dt').value = String(r.dt);
+  document.getElementById('f-due').value = dateToInput(r.due);
+  document.getElementById('f-start').value = dateToInput(r.start);
+  document.getElementById('f-comp').value = dateToInput(r.comp);
+  document.getElementById('f-dur').value = r.dur;
+  document.getElementById('f-cost').value = r.cost;
+  document.getElementById('f-month').value = r.month;
+  document.getElementById('modalWO').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalWO').classList.remove('open');
+  document.getElementById('f-id').disabled = false;
+  editIndex = null;
+}
+
+function clearForm() {
+  ['f-id','f-title','f-desc','f-due','f-start','f-comp','f-dur','f-cost'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-loc').value = '';
+  document.getElementById('f-pri').value = '';
+  document.getElementById('f-stat').value = '';
+  document.getElementById('f-dt').value = 'false';
+  document.getElementById('f-month').value = '1';
+}
+
+function dateToInput(d) {
+  if (!d) return '';
+  const p = d.split('/');
+  if (p.length !== 3) return '';
+  return `${p[2]}-${String(p[1]).padStart(2,'0')}-${String(p[0]).padStart(2,'0')}`;
+}
+
+function inputToDate(d) {
+  if (!d) return '';
+  const p = d.split('-');
+  return `${parseInt(p[2])}/${parseInt(p[1])}/${p[0]}`;
+}
+
+function saveWO() {
+  const id = document.getElementById('f-id').value.trim();
+  const title = document.getElementById('f-title').value.trim();
+  const loc = document.getElementById('f-loc').value;
+  const pri = document.getElementById('f-pri').value;
+  const stat = document.getElementById('f-stat').value;
+  if (!id || !title || !loc || !pri || !stat) {
+    showToast('Sila lengkapkan semua medan wajib (*)!', 'error'); return;
+  }
+  if (editIndex === null && woData.some(r => r.id === id)) {
+    showToast('ID Work Order "' + id + '" sudah wujud!', 'error'); return;
+  }
+  const rec = {
+    id,
+    title,
+    desc: document.getElementById('f-desc').value.trim(),
+    loc,
+    pri,
+    status: stat,
+    dt: document.getElementById('f-dt').value === 'true',
+    due: inputToDate(document.getElementById('f-due').value),
+    start: inputToDate(document.getElementById('f-start').value),
+    comp: inputToDate(document.getElementById('f-comp').value),
+    dur: parseFloat(document.getElementById('f-dur').value) || 0,
+    cost: parseInt(document.getElementById('f-cost').value) || 0,
+    month: parseInt(document.getElementById('f-month').value) || 1
+  };
+  if (editIndex !== null) {
+    woData[editIndex] = rec;
+    showToast('Work Order ' + id + ' berjaya dikemaskini!', 'success');
+  } else {
+    woData.push(rec);
+    showToast('Work Order ' + id + ' berjaya ditambah!', 'success');
+  }
+  closeModal();
+  renderTable();
+  updateKPIs();
+}
+
+// ===================== DELETE =====================
+let deleteIdx = null;
+
+function askDelete(idx) {
+  if (!isAdmin) return;
+  deleteIdx = idx;
+  document.getElementById('confirm-msg').textContent =
+    'Padam WO "' + woData[idx].id + ' — ' + woData[idx].title + '"? Tindakan ini tidak boleh dibatalkan.';
+  document.getElementById('confirmDel').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmDel').classList.remove('open');
+  deleteIdx = null;
+}
+
+function confirmDelete() {
+  if (deleteIdx === null) return;
+  const id = woData[deleteIdx].id;
+  woData.splice(deleteIdx, 1);
+  closeConfirm();
+  renderTable();
+  updateKPIs();
+  showToast('Work Order ' + id + ' telah dipadam.', 'info');
+}
+
+// ===================== KPI LIVE UPDATE =====================
+function updateKPIs() {
+  const stat = {Completed:0,'In Progress':0,Pending:0,Open:0};
+  woData.forEach(r => { if(stat[r.status]!==undefined) stat[r.status]++; });
+  document.getElementById('k-total').textContent = woData.length;
+  document.getElementById('k-inprog').textContent = stat['In Progress'];
+  document.getElementById('k-done').textContent = stat.Completed;
+  document.getElementById('k-pending').textContent = stat.Pending;
+  document.getElementById('k-open').textContent = stat.Open;
+}
+
+// ===================== DATA =====================
+const woData = [
+  {id:"WO-0001",title:"Bearing replacement on transfer unit",loc:"Line 1",dt:true,pri:"High",due:"13/1/2026",status:"Completed",comp:"5/1/2026",start:"1/1/2026",end:"2/1/2026",dur:11,cost:1212,month:1},
+  {id:"WO-0002",title:"Conveyor motor overheating",loc:"Line 1",dt:true,pri:"Critical",due:"6/1/2026",status:"Completed",comp:"7/1/2026",start:"2/1/2026",end:"3/1/2026",dur:9,cost:4964,month:1},
+  {id:"WO-0003",title:"Air compressor temperature high",loc:"Compressor Area",dt:true,pri:"High",due:"14/1/2026",status:"Completed",comp:"5/1/2026",start:"2/1/2026",end:"2/1/2026",dur:3,cost:3287,month:1},
+  {id:"WO-0004",title:"Packaging conveyor belt replacement",loc:"Finished Goods",dt:true,pri:"Critical",due:"4/1/2026",status:"Completed",comp:"4/1/2026",start:"2/1/2026",end:"2/1/2026",dur:7,cost:3317,month:1},
+  {id:"WO-0005",title:"Vision sensor alignment",loc:"Inspection Area",dt:false,pri:"Low",due:"4/1/2026",status:"Completed",comp:"6/1/2026",start:"2/1/2026",end:"2/1/2026",dur:4,cost:350,month:1},
+  {id:"WO-0006",title:"Testing equipment calibration",loc:"Inspection Area",dt:false,pri:"Low",due:"17/1/2026",status:"Open",comp:"",start:"3/1/2026",end:"3/1/2026",dur:1,cost:288,month:1},
+  {id:"WO-0007",title:"Hydrant pump test",loc:"Fire System Area",dt:false,pri:"Medium",due:"9/1/2026",status:"Completed",comp:"5/1/2026",start:"3/1/2026",end:"3/1/2026",dur:2,cost:264,month:1},
+  {id:"WO-0008",title:"Label roll sensor adjustment",loc:"Packing Line A",dt:false,pri:"Low",due:"6/1/2026",status:"Completed",comp:"6/1/2026",start:"3/1/2026",end:"3/1/2026",dur:2,cost:438,month:1},
+  {id:"WO-0009",title:"Coolant circulation problem",loc:"CNC Area",dt:true,pri:"Medium",due:"18/1/2026",status:"Completed",comp:"4/1/2026",start:"4/1/2026",end:"4/1/2026",dur:4,cost:3084,month:1},
+  {id:"WO-0010",title:"Packaging conveyor belt replacement",loc:"Finished Goods",dt:true,pri:"Critical",due:"16/1/2026",status:"In Progress",comp:"5/1/2026",start:"5/1/2026",end:"6/1/2026",dur:4,cost:4589,month:1},
+  {id:"WO-0011",title:"Filter replacement",loc:"Compressor Area",dt:false,pri:"Medium",due:"15/1/2026",status:"Completed",comp:"8/1/2026",start:"5/1/2026",end:"5/1/2026",dur:4,cost:420,month:1},
+  {id:"WO-0012",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"Medium",due:"16/1/2026",status:"In Progress",comp:"5/1/2026",start:"5/1/2026",end:"5/1/2026",dur:2,cost:213,month:1},
+  {id:"WO-0013",title:"Server rack cooling issue",loc:"Server Room",dt:true,pri:"High",due:"10/1/2026",status:"In Progress",comp:"5/1/2026",start:"5/1/2026",end:"5/1/2026",dur:9,cost:594,month:1},
+  {id:"WO-0014",title:"Pneumatic cylinder replacement",loc:"Packing Line A",dt:true,pri:"Medium",due:"13/1/2026",status:"Completed",comp:"7/1/2026",start:"6/1/2026",end:"6/1/2026",dur:5,cost:4216,month:1},
+  {id:"WO-0015",title:"Encoder signal intermittent",loc:"Packing Line B",dt:false,pri:"Medium",due:"21/1/2026",status:"Completed",comp:"12/1/2026",start:"7/1/2026",end:"7/1/2026",dur:3,cost:569,month:1},
+  {id:"WO-0016",title:"Emergency stop button inspection",loc:"Line 3",dt:false,pri:"Low",due:"16/1/2026",status:"Completed",comp:"8/1/2026",start:"8/1/2026",end:"8/1/2026",dur:3,cost:164,month:1},
+  {id:"WO-0017",title:"Axis alignment calibration",loc:"CNC Area",dt:false,pri:"Low",due:"12/1/2026",status:"Completed",comp:"12/1/2026",start:"8/1/2026",end:"8/1/2026",dur:1,cost:130,month:1},
+  {id:"WO-0018",title:"Routine lubrication activity",loc:"Packing Line B",dt:false,pri:"Low",due:"20/1/2026",status:"Pending",comp:"9/1/2026",start:"9/1/2026",end:"9/1/2026",dur:2,cost:536,month:1},
+  {id:"WO-0019",title:"Pallet wrapper preventive maintenance",loc:"Finished Goods",dt:false,pri:"Low",due:"17/1/2026",status:"Completed",comp:"15/1/2026",start:"10/1/2026",end:"10/1/2026",dur:3,cost:715,month:1},
+  {id:"WO-0020",title:"Safety valve inspection",loc:"Boiler Room",dt:false,pri:"Low",due:"16/1/2026",status:"Completed",comp:"10/1/2026",start:"10/1/2026",end:"10/1/2026",dur:1,cost:652,month:1},
+  {id:"WO-0021",title:"Material handling conveyor jam",loc:"Raw Material",dt:true,pri:"Critical",due:"13/1/2026",status:"In Progress",comp:"11/1/2026",start:"11/1/2026",end:"11/1/2026",dur:4,cost:757,month:1},
+  {id:"WO-0022",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"High",due:"20/1/2026",status:"Completed",comp:"12/1/2026",start:"11/1/2026",end:"11/1/2026",dur:2,cost:790,month:1},
+  {id:"WO-0023",title:"Rack alignment repair",loc:"Raw Material",dt:false,pri:"Low",due:"19/1/2026",status:"Completed",comp:"15/1/2026",start:"12/1/2026",end:"12/1/2026",dur:3,cost:528,month:1},
+  {id:"WO-0024",title:"Sprinkler pressure issue",loc:"Fire System Area",dt:true,pri:"Critical",due:"19/1/2026",status:"Completed",comp:"17/1/2026",start:"12/1/2026",end:"12/1/2026",dur:1,cost:3279,month:1},
+  {id:"WO-0025",title:"UPS battery replacement",loc:"Server Room",dt:false,pri:"High",due:"15/1/2026",status:"Completed",comp:"14/1/2026",start:"12/1/2026",end:"12/1/2026",dur:4,cost:523,month:1},
+  {id:"WO-0026",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"Medium",due:"23/1/2026",status:"Completed",comp:"16/1/2026",start:"12/1/2026",end:"12/1/2026",dur:1,cost:906,month:1},
+  {id:"WO-0027",title:"Hydraulic pressure unstable",loc:"Line 2",dt:true,pri:"Critical",due:"16/1/2026",status:"Completed",comp:"16/1/2026",start:"13/1/2026",end:"13/1/2026",dur:1,cost:517,month:1},
+  {id:"WO-0028",title:"Barcode scanner malfunction",loc:"Finished Goods",dt:false,pri:"Medium",due:"18/1/2026",status:"Completed",comp:"16/1/2026",start:"14/1/2026",end:"14/1/2026",dur:2,cost:272,month:1},
+  {id:"WO-0029",title:"Bearing replacement on transfer unit",loc:"Line 1",dt:true,pri:"Medium",due:"24/1/2026",status:"In Progress",comp:"14/1/2026",start:"14/1/2026",end:"14/1/2026",dur:1,cost:4405,month:1},
+  {id:"WO-0030",title:"Grinding machine vibration issue",loc:"Workshop",dt:true,pri:"Critical",due:"24/1/2026",status:"In Progress",comp:"14/1/2026",start:"14/1/2026",end:"14/1/2026",dur:2,cost:1056,month:1},
+  {id:"WO-0031",title:"Sealer temperature unstable",loc:"Packing Line A",dt:true,pri:"High",due:"24/1/2026",status:"In Progress",comp:"14/1/2026",start:"14/1/2026",end:"15/1/2026",dur:10,cost:825,month:1},
+  {id:"WO-0032",title:"Filter replacement",loc:"Compressor Area",dt:false,pri:"Medium",due:"26/1/2026",status:"Completed",comp:"20/1/2026",start:"15/1/2026",end:"15/1/2026",dur:2,cost:371,month:1},
+  {id:"WO-0033",title:"Barcode scanner malfunction",loc:"Finished Goods",dt:false,pri:"High",due:"17/1/2026",status:"Completed",comp:"19/1/2026",start:"16/1/2026",end:"16/1/2026",dur:1,cost:686,month:1},
+  {id:"WO-0034",title:"Testing equipment calibration",loc:"Inspection Area",dt:false,pri:"High",due:"18/1/2026",status:"Completed",comp:"17/1/2026",start:"16/1/2026",end:"16/1/2026",dur:3,cost:428,month:1},
+  {id:"WO-0035",title:"Emergency stop button inspection",loc:"Line 3",dt:false,pri:"Low",due:"28/1/2026",status:"Completed",comp:"17/1/2026",start:"17/1/2026",end:"17/1/2026",dur:3,cost:949,month:1},
+  {id:"WO-0036",title:"Emergency stop button inspection",loc:"Line 3",dt:false,pri:"High",due:"22/1/2026",status:"In Progress",comp:"17/1/2026",start:"17/1/2026",end:"17/1/2026",dur:3,cost:669,month:1},
+  {id:"WO-0037",title:"Material handling conveyor jam",loc:"Raw Material",dt:true,pri:"High",due:"25/1/2026",status:"Completed",comp:"19/1/2026",start:"17/1/2026",end:"18/1/2026",dur:9,cost:916,month:1},
+  {id:"WO-0038",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"Critical",due:"31/1/2026",status:"Completed",comp:"22/1/2026",start:"19/1/2026",end:"19/1/2026",dur:2,cost:614,month:1},
+  {id:"WO-0039",title:"Routine lubrication activity",loc:"Packing Line B",dt:false,pri:"Medium",due:"2/2/2026",status:"In Progress",comp:"19/1/2026",start:"19/1/2026",end:"19/1/2026",dur:1,cost:428,month:1},
+  {id:"WO-0040",title:"Inspection conveyor issue",loc:"Inspection Area",dt:true,pri:"Critical",due:"25/1/2026",status:"In Progress",comp:"19/1/2026",start:"19/1/2026",end:"19/1/2026",dur:1,cost:2220,month:1},
+  {id:"WO-0041",title:"Sealer temperature unstable",loc:"Packing Line A",dt:true,pri:"Medium",due:"31/1/2026",status:"Completed",comp:"20/1/2026",start:"19/1/2026",end:"20/1/2026",dur:10,cost:2439,month:1},
+  {id:"WO-0042",title:"UPS battery replacement",loc:"Server Room",dt:false,pri:"Low",due:"2/2/2026",status:"Open",comp:"20/1/2026",start:"20/1/2026",end:"20/1/2026",dur:4,cost:735,month:1},
+  {id:"WO-0043",title:"Sprinkler pressure issue",loc:"Fire System Area",dt:true,pri:"Medium",due:"3/2/2026",status:"Completed",comp:"20/1/2026",start:"20/1/2026",end:"21/1/2026",dur:7,cost:4355,month:1},
+  {id:"WO-0044",title:"Rack alignment repair",loc:"Raw Material",dt:false,pri:"Medium",due:"22/1/2026",status:"Completed",comp:"26/1/2026",start:"21/1/2026",end:"21/1/2026",dur:2,cost:247,month:1},
+  {id:"WO-0045",title:"Air leak inspection",loc:"Compressor Area",dt:false,pri:"Medium",due:"1/2/2026",status:"In Progress",comp:"21/1/2026",start:"21/1/2026",end:"21/1/2026",dur:3,cost:571,month:1},
+  {id:"WO-0046",title:"Pneumatic cylinder replacement",loc:"Packing Line A",dt:true,pri:"High",due:"1/2/2026",status:"Open",comp:"22/1/2026",start:"22/1/2026",end:"22/1/2026",dur:3,cost:2674,month:1},
+  {id:"WO-0047",title:"Conveyor motor overheating",loc:"Line 1",dt:true,pri:"High",due:"1/2/2026",status:"Completed",comp:"26/1/2026",start:"22/1/2026",end:"23/1/2026",dur:7,cost:1447,month:1},
+  {id:"WO-0048",title:"Filter replacement",loc:"Compressor Area",dt:false,pri:"High",due:"28/1/2026",status:"Open",comp:"22/1/2026",start:"22/1/2026",end:"22/1/2026",dur:2,cost:491,month:1},
+  {id:"WO-0049",title:"Chain alignment inspection",loc:"Line 2",dt:false,pri:"Low",due:"31/1/2026",status:"Completed",comp:"24/1/2026",start:"22/1/2026",end:"22/1/2026",dur:3,cost:732,month:1},
+  {id:"WO-0050",title:"Safety valve inspection",loc:"Boiler Room",dt:false,pri:"Medium",due:"3/2/2026",status:"Completed",comp:"28/1/2026",start:"23/1/2026",end:"23/1/2026",dur:4,cost:974,month:1},
+  {id:"WO-0051",title:"Vibration detected on drive unit",loc:"Line 3",dt:true,pri:"High",due:"28/1/2026",status:"Completed",comp:"24/1/2026",start:"23/1/2026",end:"24/1/2026",dur:5,cost:4021,month:1},
+  {id:"WO-0052",title:"Server rack cooling issue",loc:"Server Room",dt:true,pri:"Medium",due:"27/1/2026",status:"Completed",comp:"27/1/2026",start:"23/1/2026",end:"24/1/2026",dur:11,cost:4376,month:1},
+  {id:"WO-0053",title:"Server rack cooling issue",loc:"Server Room",dt:true,pri:"Critical",due:"6/2/2026",status:"In Progress",comp:"23/1/2026",start:"23/1/2026",end:"23/1/2026",dur:2,cost:2424,month:1},
+  {id:"WO-0054",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"High",due:"31/1/2026",status:"Open",comp:"24/1/2026",start:"24/1/2026",end:"24/1/2026",dur:4,cost:957,month:1},
+  {id:"WO-0055",title:"Pneumatic cylinder replacement",loc:"Packing Line A",dt:true,pri:"Critical",due:"27/1/2026",status:"Completed",comp:"29/1/2026",start:"24/1/2026",end:"24/1/2026",dur:4,cost:545,month:1},
+  {id:"WO-0056",title:"Spindle motor overheating",loc:"CNC Area",dt:true,pri:"Medium",due:"2/2/2026",status:"Completed",comp:"25/1/2026",start:"24/1/2026",end:"24/1/2026",dur:1,cost:1494,month:1},
+  {id:"WO-0057",title:"Emergency stop button inspection",loc:"Line 3",dt:false,pri:"Medium",due:"4/2/2026",status:"In Progress",comp:"25/1/2026",start:"25/1/2026",end:"25/1/2026",dur:4,cost:884,month:1},
+  {id:"WO-0058",title:"Sprinkler pressure issue",loc:"Fire System Area",dt:true,pri:"High",due:"31/1/2026",status:"Completed",comp:"27/1/2026",start:"26/1/2026",end:"27/1/2026",dur:8,cost:2771,month:1},
+  {id:"WO-0059",title:"Server rack cooling issue",loc:"Server Room",dt:true,pri:"High",due:"31/1/2026",status:"Completed",comp:"27/1/2026",start:"26/1/2026",end:"27/1/2026",dur:12,cost:2725,month:1},
+  {id:"WO-0060",title:"Safety valve inspection",loc:"Boiler Room",dt:false,pri:"Low",due:"7/2/2026",status:"In Progress",comp:"26/1/2026",start:"26/1/2026",end:"26/1/2026",dur:4,cost:206,month:1},
+  {id:"WO-0061",title:"Carton erector jam",loc:"Packing Line B",dt:true,pri:"Critical",due:"27/1/2026",status:"Completed",comp:"27/1/2026",start:"26/1/2026",end:"26/1/2026",dur:7,cost:3941,month:1},
+  {id:"WO-0062",title:"Coolant circulation problem",loc:"CNC Area",dt:true,pri:"Low",due:"28/1/2026",status:"Open",comp:"27/1/2026",start:"27/1/2026",end:"28/1/2026",dur:8,cost:3381,month:1},
+  {id:"WO-0063",title:"Barcode scanner malfunction",loc:"Finished Goods",dt:false,pri:"Low",due:"31/1/2026",status:"In Progress",comp:"27/1/2026",start:"27/1/2026",end:"27/1/2026",dur:4,cost:329,month:1},
+  {id:"WO-0064",title:"Air leak inspection",loc:"Compressor Area",dt:false,pri:"Critical",due:"10/2/2026",status:"Completed",comp:"30/1/2026",start:"27/1/2026",end:"27/1/2026",dur:2,cost:991,month:1},
+  {id:"WO-0065",title:"Vibration detected on drive unit",loc:"Line 3",dt:true,pri:"High",due:"7/2/2026",status:"In Progress",comp:"27/1/2026",start:"27/1/2026",end:"27/1/2026",dur:2,cost:4011,month:1},
+  {id:"WO-0066",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"High",due:"3/2/2026",status:"Completed",comp:"30/1/2026",start:"28/1/2026",end:"28/1/2026",dur:4,cost:829,month:1},
+  {id:"WO-0067",title:"Axis alignment calibration",loc:"CNC Area",dt:false,pri:"Medium",due:"5/2/2026",status:"In Progress",comp:"28/1/2026",start:"28/1/2026",end:"28/1/2026",dur:1,cost:69,month:1},
+  {id:"WO-0068",title:"Boiler steam pressure abnormal",loc:"Boiler Room",dt:true,pri:"Medium",due:"2/2/2026",status:"Completed",comp:"30/1/2026",start:"29/1/2026",end:"29/1/2026",dur:1,cost:666,month:1},
+  {id:"WO-0069",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"Medium",due:"12/2/2026",status:"In Progress",comp:"30/1/2026",start:"30/1/2026",end:"30/1/2026",dur:3,cost:427,month:1},
+  {id:"WO-0070",title:"Vibration detected on drive unit",loc:"Line 3",dt:true,pri:"Medium",due:"1/2/2026",status:"Completed",comp:"3/2/2026",start:"30/1/2026",end:"30/1/2026",dur:5,cost:710,month:1},
+  // Feb
+  {id:"WO-0071",title:"Inspection conveyor issue",loc:"Inspection Area",dt:true,pri:"Low",due:"10/2/2026",status:"Completed",comp:"5/2/2026",start:"31/1/2026",end:"31/1/2026",dur:2,cost:2489,month:2},
+  {id:"WO-0072",title:"Chain alignment inspection",loc:"Line 2",dt:false,pri:"Low",due:"6/2/2026",status:"Completed",comp:"4/2/2026",start:"31/1/2026",end:"31/1/2026",dur:1,cost:488,month:2},
+  {id:"WO-0073",title:"Label roll sensor adjustment",loc:"Packing Line A",dt:false,pri:"High",due:"2/2/2026",status:"Completed",comp:"3/2/2026",start:"31/1/2026",end:"31/1/2026",dur:4,cost:420,month:2},
+  {id:"WO-0074",title:"Carton erector jam",loc:"Packing Line B",dt:true,pri:"High",due:"14/2/2026",status:"Completed",comp:"5/2/2026",start:"1/2/2026",end:"2/2/2026",dur:10,cost:4460,month:2},
+  {id:"WO-0075",title:"Filter replacement",loc:"Compressor Area",dt:false,pri:"Medium",due:"10/2/2026",status:"Completed",comp:"3/2/2026",start:"2/2/2026",end:"2/2/2026",dur:3,cost:818,month:2},
+  {id:"WO-0076",title:"Pipe leakage inspection",loc:"Water Treatment",dt:false,pri:"Medium",due:"5/2/2026",status:"Completed",comp:"5/2/2026",start:"2/2/2026",end:"2/2/2026",dur:3,cost:267,month:2},
+  {id:"WO-0077",title:"Safety valve inspection",loc:"Boiler Room",dt:false,pri:"Medium",due:"11/2/2026",status:"Completed",comp:"3/2/2026",start:"2/2/2026",end:"2/2/2026",dur:1,cost:137,month:2},
+  {id:"WO-0078",title:"Material handling conveyor jam",loc:"Raw Material",dt:true,pri:"High",due:"14/2/2026",status:"Completed",comp:"5/2/2026",start:"2/2/2026",end:"2/2/2026",dur:11,cost:4171,month:2},
+  {id:"WO-0079",title:"PLC communication fault",loc:"Line 2",dt:false,pri:"High",due:"12/2/2026",status:"Completed",comp:"7/2/2026",start:"3/2/2026",end:"3/2/2026",dur:4,cost:402,month:2},
+  {id:"WO-0080",title:"Encoder signal intermittent",loc:"Packing Line B",dt:false,pri:"Medium",due:"8/2/2026",status:"Completed",comp:"4/2/2026",start:"4/2/2026",end:"4/2/2026",dur:3,cost:788,month:2},
+  {id:"WO-0081",title:"Rack alignment repair",loc:"Raw Material",dt:false,pri:"High",due:"8/2/2026",status:"Completed",comp:"9/2/2026",start:"4/2/2026",end:"4/2/2026",dur:2,cost:545,month:2},
+  {id:"WO-0082",title:"Pallet wrapper preventive maintenance",loc:"Finished Goods",dt:false,pri:"Medium",due:"18/2/2026",status:"Completed",comp:"5/2/2026",start:"4/2/2026",end:"4/2/2026",dur:1,cost:353,month:2},
+  {id:"WO-0083",title:"Rack alignment repair",loc:"Raw Material",dt:false,pri:"High",due:"5/2/2026",status:"Open",comp:"4/2/2026",start:"4/2/2026",end:"4/2/2026",dur:3,cost:105,month:2},
+  {id:"WO-0084",title:"Carton erector jam",loc:"Packing Line B",dt:true,pri:"Medium",due:"10/2/2026",status:"Completed",comp:"8/2/2026",start:"5/2/2026",end:"5/2/2026",dur:10,cost:4421,month:2},
+  {id:"WO-0085",title:"Chemical dosing calibration",loc:"Water Treatment",dt:false,pri:"High",due:"19/2/2026",status:"In Progress",comp:"5/2/2026",start:"5/2/2026",end:"5/2/2026",dur:1,cost:116,month:2},
+  {id:"WO-0086",title:"Air leak inspection",loc:"Compressor Area",dt:false,pri:"High",due:"18/2/2026",status:"Completed",comp:"9/2/2026",start:"5/2/2026",end:"5/2/2026",dur:2,cost:361,month:2},
+  {id:"WO-0087",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"Medium",due:"14/2/2026",status:"Completed",comp:"9/2/2026",start:"6/2/2026",end:"6/2/2026",dur:4,cost:354,month:2},
+  {id:"WO-0088",title:"Pallet wrapper preventive maintenance",loc:"Finished Goods",dt:false,pri:"Medium",due:"18/2/2026",status:"Completed",comp:"8/2/2026",start:"7/2/2026",end:"7/2/2026",dur:2,cost:320,month:2},
+  {id:"WO-0089",title:"Sealer temperature unstable",loc:"Packing Line A",dt:true,pri:"Critical",due:"14/2/2026",status:"Completed",comp:"10/2/2026",start:"7/2/2026",end:"7/2/2026",dur:1,cost:4349,month:2},
+  {id:"WO-0090",title:"Packaging conveyor belt replacement",loc:"Finished Goods",dt:true,pri:"Critical",due:"18/2/2026",status:"Completed",comp:"8/2/2026",start:"7/2/2026",end:"7/2/2026",dur:2,cost:2667,month:2},
+  {id:"WO-0100",title:"Welding machine cable replacement",loc:"Workshop",dt:false,pri:"Low",due:"12/2/2026",status:"Completed",comp:"16/2/2026",start:"11/2/2026",end:"11/2/2026",dur:1,cost:673,month:2},
+  {id:"WO-0104",title:"Coolant circulation problem",loc:"CNC Area",dt:true,pri:"High",due:"22/2/2026",status:"Open",comp:"12/2/2026",start:"12/2/2026",end:"13/2/2026",dur:10,cost:4511,month:2},
+  {id:"WO-0108",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"High",due:"28/2/2026",status:"In Progress",comp:"14/2/2026",start:"14/2/2026",end:"14/2/2026",dur:4,cost:720,month:2},
+  {id:"WO-0109",title:"Gearbox oil leakage",loc:"Line 3",dt:true,pri:"High",due:"16/2/2026",status:"In Progress",comp:"14/2/2026",start:"14/2/2026",end:"14/2/2026",dur:11,cost:3191,month:2},
+  {id:"WO-0111",title:"Material handling conveyor jam",loc:"Raw Material",dt:true,pri:"Critical",due:"19/2/2026",status:"In Progress",comp:"16/2/2026",start:"16/2/2026",end:"17/2/2026",dur:8,cost:2953,month:2},
+  {id:"WO-0112",title:"Spindle motor overheating",loc:"CNC Area",dt:true,pri:"Critical",due:"23/2/2026",status:"Completed",comp:"17/2/2026",start:"16/2/2026",end:"16/2/2026",dur:6,cost:2500,month:2},
+  {id:"WO-0120",title:"Network switch overheating",loc:"Server Room",dt:false,pri:"Critical",due:"25/2/2026",status:"Completed",comp:"24/2/2026",start:"19/2/2026",end:"19/2/2026",dur:3,cost:475,month:2},
+  {id:"WO-0121",title:"Gearbox oil leakage",loc:"Line 3",dt:true,pri:"Critical",due:"24/2/2026",status:"Completed",comp:"22/2/2026",start:"19/2/2026",end:"19/2/2026",dur:3,cost:2917,month:2},
+  {id:"WO-0133",title:"Chain alignment inspection",loc:"Line 2",dt:false,pri:"Low",due:"25/2/2026",status:"In Progress",comp:"24/2/2026",start:"24/2/2026",end:"24/2/2026",dur:3,cost:228,month:2},
+  {id:"WO-0136",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"Medium",due:"28/2/2026",status:"In Progress",comp:"26/2/2026",start:"26/2/2026",end:"26/2/2026",dur:1,cost:379,month:2},
+  {id:"WO-0138",title:"Pipe leakage inspection",loc:"Water Treatment",dt:false,pri:"Medium",due:"5/3/2026",status:"In Progress",comp:"26/2/2026",start:"26/2/2026",end:"26/2/2026",dur:2,cost:512,month:2},
+  // Mac
+  {id:"WO-0147",title:"Spindle motor overheating",loc:"CNC Area",dt:true,pri:"Critical",due:"11/3/2026",status:"Completed",comp:"8/3/2026",start:"3/3/2026",end:"3/3/2026",dur:5,cost:3973,month:3},
+  {id:"WO-0148",title:"Vision sensor alignment",loc:"Inspection Area",dt:false,pri:"Medium",due:"11/3/2026",status:"Completed",comp:"4/3/2026",start:"4/3/2026",end:"4/3/2026",dur:3,cost:340,month:3},
+  {id:"WO-0149",title:"Pneumatic cylinder replacement",loc:"Packing Line A",dt:true,pri:"High",due:"11/3/2026",status:"Completed",comp:"8/3/2026",start:"4/3/2026",end:"4/3/2026",dur:4,cost:948,month:3},
+  {id:"WO-0150",title:"Conveyor motor overheating",loc:"Line 1",dt:true,pri:"High",due:"10/3/2026",status:"Completed",comp:"4/3/2026",start:"4/3/2026",end:"4/3/2026",dur:5,cost:563,month:3},
+  {id:"WO-0151",title:"Pipe leakage inspection",loc:"Water Treatment",dt:false,pri:"Medium",due:"6/3/2026",status:"In Progress",comp:"4/3/2026",start:"4/3/2026",end:"4/3/2026",dur:3,cost:456,month:3},
+  {id:"WO-0152",title:"Air compressor temperature high",loc:"Compressor Area",dt:true,pri:"High",due:"12/3/2026",status:"In Progress",comp:"5/3/2026",start:"5/3/2026",end:"5/3/2026",dur:10,cost:3921,month:3},
+  {id:"WO-0153",title:"PLC communication fault",loc:"Line 2",dt:false,pri:"Critical",due:"8/3/2026",status:"Completed",comp:"9/3/2026",start:"6/3/2026",end:"6/3/2026",dur:3,cost:914,month:3},
+  {id:"WO-0154",title:"Hydraulic pressure unstable",loc:"Line 2",dt:true,pri:"High",due:"18/3/2026",status:"Completed",comp:"8/3/2026",start:"6/3/2026",end:"6/3/2026",dur:5,cost:2315,month:3},
+  {id:"WO-0155",title:"Boiler steam pressure abnormal",loc:"Boiler Room",dt:true,pri:"Critical",due:"12/3/2026",status:"Completed",comp:"11/3/2026",start:"6/3/2026",end:"6/3/2026",dur:6,cost:1709,month:3},
+  {id:"WO-0156",title:"Hydraulic pressure unstable",loc:"Line 2",dt:true,pri:"High",due:"20/3/2026",status:"Completed",comp:"12/3/2026",start:"7/3/2026",end:"7/3/2026",dur:3,cost:4547,month:3},
+  {id:"WO-0159",title:"Sensor calibration adjustment",loc:"Line 1",dt:false,pri:"Low",due:"17/3/2026",status:"In Progress",comp:"9/3/2026",start:"9/3/2026",end:"9/3/2026",dur:4,cost:644,month:3},
+  {id:"WO-0163",title:"Boiler steam pressure abnormal",loc:"Boiler Room",dt:true,pri:"High",due:"23/3/2026",status:"Completed",comp:"16/3/2026",start:"11/3/2026",end:"11/3/2026",dur:5,cost:1731,month:3},
+  {id:"WO-0164",title:"Chain alignment inspection",loc:"Line 2",dt:false,pri:"Medium",due:"22/3/2026",status:"In Progress",comp:"12/3/2026",start:"12/3/2026",end:"12/3/2026",dur:2,cost:775,month:3},
+  {id:"WO-0165",title:"PLC communication fault",loc:"Line 2",dt:false,pri:"Medium",due:"23/3/2026",status:"Completed",comp:"17/3/2026",start:"12/3/2026",end:"12/3/2026",dur:1,cost:483,month:3},
+  {id:"WO-0166",title:"Tool cabinet repair",loc:"Workshop",dt:false,pri:"Critical",due:"16/3/2026",status:"Completed",comp:"13/3/2026",start:"12/3/2026",end:"12/3/2026",dur:4,cost:190,month:3},
+  {id:"WO-0167",title:"PLC communication fault",loc:"Line 2",dt:false,pri:"Low",due:"26/3/2026",status:"In Progress",comp:"13/3/2026",start:"13/3/2026",end:"13/3/2026",dur:3,cost:682,month:3},
+  {id:"WO-0168",title:"Vibration detected on drive unit",loc:"Line 3",dt:true,pri:"High",due:"21/3/2026",status:"Completed",comp:"13/3/2026",start:"13/3/2026",end:"14/3/2026",dur:12,cost:3865,month:3},
+  {id:"WO-0169",title:"Pneumatic cylinder replacement",loc:"Packing Line A",dt:true,pri:"Critical",due:"23/3/2026",status:"Completed",comp:"15/3/2026",start:"14/3/2026",end:"14/3/2026",dur:4,cost:3035,month:3},
+  {id:"WO-0171",title:"Filter replacement",loc:"Compressor Area",dt:false,pri:"Medium",due:"28/3/2026",status:"In Progress",comp:"14/3/2026",start:"14/3/2026",end:"14/3/2026",dur:2,cost:306,month:3},
+  {id:"WO-0172",title:"Fire alarm communication fault",loc:"Fire System Area",dt:false,pri:"Medium",due:"18/3/2026",status:"In Progress",comp:"16/3/2026",start:"16/3/2026",end:"16/3/2026",dur:3,cost:831,month:3},
+  {id:"WO-0174",title:"Boiler steam pressure abnormal",loc:"Boiler Room",dt:true,pri:"High",due:"18/3/2026",status:"Completed",comp:"18/3/2026",start:"16/3/2026",end:"16/3/2026",dur:7,cost:2339,month:3},
+  {id:"WO-0178",title:"Packaging conveyor belt replacement",loc:"Finished Goods",dt:true,pri:"Critical",due:"19/3/2026",status:"Completed",comp:"20/3/2026",start:"17/3/2026",end:"17/3/2026",dur:2,cost:4891,month:3},
+  {id:"WO-0179",title:"Bearing replacement on transfer unit",loc:"Line 1",dt:true,pri:"High",due:"18/3/2026",status:"Completed",comp:"21/3/2026",start:"17/3/2026",end:"17/3/2026",dur:7,cost:3390,month:3},
+  {id:"WO-0182",title:"Boiler steam pressure abnormal",loc:"Boiler Room",dt:true,pri:"High",due:"31/3/2026",status:"Completed",comp:"21/3/2026",start:"19/3/2026",end:"20/3/2026",dur:10,cost:1592,month:3},
+  {id:"WO-0183",title:"Feedwater pump maintenance",loc:"Boiler Room",dt:true,pri:"High",due:"28/3/2026",status:"Completed",comp:"25/3/2026",start:"20/3/2026",end:"21/3/2026",dur:12,cost:1993,month:3},
+  {id:"WO-0191",title:"Grinding machine vibration issue",loc:"Workshop",dt:true,pri:"Medium",due:"27/3/2026",status:"In Progress",comp:"24/3/2026",start:"24/3/2026",end:"24/3/2026",dur:1,cost:1050,month:3},
+  {id:"WO-0192",title:"Material handling conveyor jam",loc:"Raw Material",dt:true,pri:"High",due:"27/3/2026",status:"Completed",comp:"29/3/2026",start:"24/3/2026",end:"25/3/2026",dur:10,cost:4185,month:3},
+  {id:"WO-0193",title:"Safety valve inspection",loc:"Boiler Room",dt:false,pri:"Medium",due:"30/3/2026",status:"In Progress",comp:"24/3/2026",start:"24/3/2026",end:"24/3/2026",dur:4,cost:715,month:3},
+  {id:"WO-0194",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"Critical",due:"30/3/2026",status:"Completed",comp:"27/3/2026",start:"25/3/2026",end:"25/3/2026",dur:1,cost:770,month:3},
+  {id:"WO-0198",title:"Forklift battery charging issue",loc:"Raw Material",dt:false,pri:"High",due:"8/4/2026",status:"Completed",comp:"30/3/2026",start:"26/3/2026",end:"26/3/2026",dur:4,cost:182,month:3}
+];
+
+// ===================== FUNCTIONS =====================
+let currentPage = 1;
+const rowsPerPage = 20;
+let filteredData = [...woData];
+
+function showTab(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  el.classList.add('active');
+  if (id === 'workorder') renderTable();
+}
+
+function statusBadge(s) {
+  const m = {
+    'Completed':'completed','In Progress':'inprogress','Pending':'pending','Open':'open','Overdue':'overdue'
+  };
+  return `<span class="badge badge-${m[s]||'open'}">${s}</span>`;
+}
+function priBadge(p) {
+  const m = {Critical:'critical',High:'high',Medium:'medium',Low:'low'};
+  return `<span class="badge badge-${m[p]||'low'}">${p}</span>`;
+}
+
+function clearFilters() {
+  document.getElementById('f-status').value='';
+  document.getElementById('f-priority').value='';
+  document.getElementById('f-location').value='';
+  document.getElementById('f-search').value='';
+  renderTable();
+}
+
+function renderTable() {
+  const fStatus = document.getElementById('f-status').value;
+  const fPri = document.getElementById('f-priority').value;
+  const fLoc = document.getElementById('f-location').value;
+  const fSearch = document.getElementById('f-search').value.toLowerCase();
+  filteredData = woData.filter(r => {
+    if (fStatus && r.status !== fStatus) return false;
+    if (fPri && r.pri !== fPri) return false;
+    if (fLoc && r.loc !== fLoc) return false;
+    if (fSearch && !r.id.toLowerCase().includes(fSearch) && !r.title.toLowerCase().includes(fSearch)) return false;
+    return true;
+  });
+  currentPage = 1;
+  renderPage();
+}
+
+function renderPage() {
+  const start = (currentPage-1)*rowsPerPage;
+  const slice = filteredData.slice(start, start+rowsPerPage);
+  const tbody = document.getElementById('wo-tbody');
+  tbody.innerHTML = slice.map((r,i) => {
+    const globalIdx = woData.indexOf(r);
+    const actionCell = isAdmin
+      ? `<td class="no-print" style="white-space:nowrap">
+           <button onclick="openEditModal(${globalIdx})" title="Edit" style="background:#3b82d4;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:.75rem;margin-right:4px">&#9998;</button>
+           <button onclick="askDelete(${globalIdx})" title="Padam" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:.75rem">&#128465;</button>
+         </td>`
+      : '';
+    return `<tr>
+      <td>${start+i+1}</td>
+      <td><b>${r.id}</b></td>
+      <td>${r.title}</td>
+      <td>${r.loc}</td>
+      <td>${priBadge(r.pri)}</td>
+      <td>${r.due}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${r.dt?'<span style="color:#ef4444;font-weight:700">Ya</span>':'Tidak'}</td>
+      <td>${r.start||'&mdash;'}</td>
+      <td>${r.comp||'&mdash;'}</td>
+      <td>${r.dur}</td>
+      <td>RM ${r.cost.toLocaleString()}</td>
+      ${actionCell}
+    </tr>`;
+  }).join('');
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = Math.ceil(filteredData.length / rowsPerPage);
+  let html = `<span class="page-info">${filteredData.length} rekod &bull; Halaman ${currentPage} / ${total}</span>`;
+  if (currentPage > 1) html += `<button onclick="goPage(${currentPage-1})">&#8249; Prev</button>`;
+  for (let p = Math.max(1,currentPage-2); p <= Math.min(total, currentPage+2); p++) {
+    html += `<button class="${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+  }
+  if (currentPage < total) html += `<button onclick="goPage(${currentPage+1})">Next &#8250;</button>`;
+  document.getElementById('pagination').innerHTML = html;
+}
+
+function goPage(p) { currentPage = p; renderPage(); }
+
+function filterDash() {
+  const m = parseInt(document.getElementById('dash-period').value)||0;
+  const d = m ? woData.filter(r=>r.month===m) : woData;
+  const stat = {Completed:0,'In Progress':0,Pending:0,Open:0};
+  let overdue=0;
+  d.forEach(r=>{
+    if(stat[r.status]!==undefined) stat[r.status]++;
+    else overdue++;
+  });
+  document.getElementById('k-total').textContent=d.length;
+  document.getElementById('k-inprog').textContent=stat['In Progress'];
+  document.getElementById('k-done').textContent=stat.Completed;
+  document.getElementById('k-pending').textContent=stat.Pending;
+  document.getElementById('k-open').textContent=stat.Open;
+  document.getElementById('k-overdue').textContent=overdue;
+}
+
+function doPrint(type) {
+  if (type==='all') { window.print(); return; }
+  const map = {dashboard:'dashboard',workorder:'workorder',breakdown:'breakdown'};
+  const tabEl = document.querySelector(`.tab:nth-child(${['dashboard','workorder','breakdown'].indexOf(type)+1})`);
+  if(tabEl) tabEl.click();
+  setTimeout(()=>window.print(), 300);
+}
+
+// ===================== CHARTS =====================
+function initCharts() {
+  const months = ['Jan','Feb','Mac'];
+  const byMonth = [0,0,0];
+  const byMonthComp = [0,0,0];
+  const byMonthHours = [0,0,0];
+  const byMonthCost = [0,0,0];
+  const locMap = {};
+  const priMap = {Critical:0,High:0,Medium:0,Low:0};
+  let dtYes=0,dtNo=0;
+  woData.forEach(r => {
+    byMonth[r.month-1]++;
+    if(r.status==='Completed') byMonthComp[r.month-1]++;
+    byMonthHours[r.month-1]+=r.dur;
+    byMonthCost[r.month-1]+=r.cost;
+    locMap[r.loc]=(locMap[r.loc]||0)+1;
+    priMap[r.pri]=(priMap[r.pri]||0)+1;
+    r.dt?dtYes++:dtNo++;
+  });
+
+  // Monthly Trend
+  new Chart(document.getElementById('chartMonthly'), {
+    type:'bar',
+    data:{labels:months,datasets:[
+      {label:'Jumlah WO',data:byMonth,backgroundColor:'rgba(59,130,212,.7)',borderRadius:5},
+      {label:'Selesai',data:byMonthComp,backgroundColor:'rgba(34,197,94,.7)',borderRadius:5}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+
+  // Status Donut
+  new Chart(document.getElementById('chartStatus'), {
+    type:'doughnut',
+    data:{labels:['Completed','In Progress','Pending','Open'],
+      datasets:[{data:[131,28,4,12],backgroundColor:['#22c55e','#f59e0b','#8b5cf6','#64748b'],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw} (${Math.round(c.raw/175*100)}%)`}}}}
+  });
+
+  // Location
+  const locs = Object.entries(locMap).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  new Chart(document.getElementById('chartLocation'), {
+    type:'bar',
+    data:{labels:locs.map(l=>l[0]),datasets:[{label:'Bil. WO',data:locs.map(l=>l[1]),
+      backgroundColor:'rgba(59,130,212,.75)',borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}
+  });
+
+  // Priority
+  new Chart(document.getElementById('chartPriority'), {
+    type:'bar',
+    data:{labels:['Critical','High','Medium','Low'],
+      datasets:[{label:'Bil. WO',data:[priMap.Critical,priMap.High,priMap.Medium,priMap.Low],
+        backgroundColor:['#ef4444','#f59e0b','#eab308','#22c55e'],borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true}}}
+  });
+
+  // Cost
+  new Chart(document.getElementById('chartCost'), {
+    type:'bar',
+    data:{labels:months,datasets:[{label:'Kos (RM)',data:byMonthCost,
+      backgroundColor:['rgba(239,68,68,.7)','rgba(249,115,22,.7)','rgba(234,179,8,.7)'],borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,ticks:{callback:v=>'RM '+v.toLocaleString()}}}}
+  });
+
+  // Hours
+  new Chart(document.getElementById('chartHours'), {
+    type:'line',
+    data:{labels:months,datasets:[{label:'Jam Kerja',data:byMonthHours,
+      borderColor:'#3b82d4',backgroundColor:'rgba(59,130,212,.15)',fill:true,tension:.4,pointRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true}}}
+  });
+
+  // Downtime
+  new Chart(document.getElementById('chartDowntime'), {
+    type:'doughnut',
+    data:{labels:['Memerlukan Downtime','Tanpa Downtime'],
+      datasets:[{data:[dtYes,dtNo],backgroundColor:['#ef4444','#22c55e'],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+
+  // Breakdown Category
+  new Chart(document.getElementById('chartBreakdownCat'), {
+    type:'bar',
+    data:{labels:['Mekanikal','Elektrik','Instrumentasi','Proses','Hidraulik','Refrigerasi'],
+      datasets:[{label:'Downtime (jam)',data:[21,-15,18.5,-16,9,12],
+        backgroundColor:['#3b82d4','#ef4444','#f59e0b','#8b5cf6','#22c55e','#06b6d4'],borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:false}}}
+  });
+
+  // Pareto
+  const paretoData = [
+    {punca:'Kehausan bearing',dt:4.5},
+    {punca:'Drift sensor',dt:9.5},
+    {punca:'Seal bocor',dt:4.5},
+    {punca:'Terminal longgar',dt:2},
+    {punca:'Hos pecah',dt:9},
+    {punca:'Overtemperature',dt:6},
+    {punca:'Valve tersekat',dt:4.5},
+    {punca:'Sensor kotor',dt:9},
+    {punca:'Pelinciran rendah',dt:5},
+    {punca:'Voltan rendah',dt:6.5}
+  ].sort((a,b)=>b.dt-a.dt);
+  const totalDT = paretoData.reduce((s,r)=>s+r.dt,0);
+  let cum=0;
+  const cumPct = paretoData.map(r=>{ cum+=r.dt; return Math.round(cum/totalDT*100); });
+  new Chart(document.getElementById('chartPareto'), {
+    type:'bar',
+    data:{labels:paretoData.map(r=>r.punca),datasets:[
+      {label:'Downtime (jam)',data:paretoData.map(r=>r.dt),backgroundColor:'rgba(59,130,212,.75)',borderRadius:4,yAxisID:'y'},
+      {label:'% Kumulatif',data:cumPct,type:'line',borderColor:'#ef4444',pointRadius:4,yAxisID:'y2',fill:false,tension:.3}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom'}},
+      scales:{y:{beginAtZero:true},y2:{position:'right',min:0,max:100,ticks:{callback:v=>v+'%'}}}}
+  });
+
+  // Reliability
+  new Chart(document.getElementById('chartReliability'), {
+    type:'radar',
+    data:{labels:['M-001\nPam Suapan','M-002\nKompresor','M-003\nConveyor','M-004\nChiller','M-005\nMixer','M-006\nBoiler','M-007\nMotor','M-008\nForklift'],
+      datasets:[{label:'Skor Kebolehpercayaan',
+        data:[80,86.7,86.7,93.3,90,86.7,100,90],
+        backgroundColor:'rgba(59,130,212,.2)',borderColor:'#3b82d4',pointBackgroundColor:'#3b82d4'}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{r:{min:60,max:105,ticks:{display:false}}}}
+  });
+}
+
+// ===================== INIT =====================
+window.addEventListener('DOMContentLoaded', () => {
+  // Set date
+  document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('ms-MY',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  // Set logo
+  document.getElementById('logo').src = 'Logo Jbalb.jpg';
+  // Hide admin elements until login
+  document.getElementById('adminBar').style.display = 'none';
+  document.getElementById('th-action').style.display = 'none';
+  document.getElementById('btn-add-wo').style.display = 'none';
+  // Init table
+  renderTable();
+  // Init charts
+  initCharts();
+});
+</script>
+</body>
+</html>
